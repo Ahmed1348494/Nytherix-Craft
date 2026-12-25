@@ -2,82 +2,87 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Nytherix Craft 0.7</title>
+<title>Nytherix Craft 3D</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101820;color:#eef5f7;font-family:system-ui,Arial;overflow:hidden}
-#wrap{display:flex;flex-direction:column;height:100dvh}header{padding:9px 12px;background:#172630;display:flex;justify-content:space-between;align-items:center;gap:8px}
-h1{font-size:18px;margin:0;color:#8fe3ce}small{color:#a9bdc6}#game{flex:1;min-height:0;display:block;width:100%;touch-action:none;background:#254b42}
-#hud{display:flex;gap:8px;flex-wrap:wrap;padding:8px;background:#172630;font-size:13px;align-items:center}
-.pill{background:#263b47;padding:5px 9px;border-radius:9px}button{background:#287c70;color:white;border:0;border-radius:9px;padding:8px 11px;font-weight:700}
-#controls{display:flex;gap:7px;padding:7px;background:#101820;justify-content:center;flex-wrap:wrap}
-#toast{position:fixed;top:62px;left:50%;transform:translateX(-50%);background:#14252beF;padding:8px 13px;border-radius:12px;display:none;z-index:4}
-#help{position:fixed;inset:12% 8% auto;background:#172630;border:1px solid #52716f;padding:15px;border-radius:14px;display:none;z-index:5;max-width:480px}
-</style></head>
-<body><div id="wrap">
-<header><div><h1>NYTHERIX CRAFT <small>0.7</small></h1><small>أسلحة • بلوكات • خامات • اصنع عالمك</small></div><button id="helpBtn">المساعدة</button></header>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101820;color:#f2f7f7;font-family:system-ui,Arial;overflow:hidden}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.panel{background:#101820d9;border:1px solid #ffffff28;border-radius:12px;padding:8px 11px;backdrop-filter:blur(5px);pointer-events:auto}
+#brand{font-weight:900;color:#8fe3ce;font-size:16px}#stats{font-size:12px;line-height:1.7}
+button{border:1px solid #ffffff35;border-radius:10px;background:#263d48;color:#fff;padding:9px 12px;font-weight:700}
+#actions{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center}
+#hotbar{position:fixed;bottom:66px;left:50%;transform:translateX(-50%);display:flex;gap:5px;max-width:96vw}
+.slot{width:53px;height:53px;padding:4px;background:#172630dd;border:2px solid #ffffff45;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:21px}
+.slot small{font-size:10px}.slot.active{border-color:#ffe16a;background:#354b4b}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:white;text-shadow:0 1px 4px #000;pointer-events:none}
+#hint{position:fixed;top:90px;left:50%;transform:translateX(-50%);max-width:90vw;text-align:center;font-size:12px;background:#101820b9;padding:7px 10px;border-radius:9px}
+#toast{position:fixed;top:145px;left:50%;transform:translateX(-50%);background:#18332f;padding:8px 13px;border-radius:10px;display:none}
+#mobile{position:fixed;bottom:130px;left:12px;display:none;gap:5px;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,42px)}
+#mobile button{padding:0;font-size:18px;background:#172630bb}
+#jump{position:fixed;bottom:145px;right:14px;display:none}
+@media(max-width:700px){#mobile,#jump{display:grid}#hint{top:80px}#stats{max-width:48vw}#actions{bottom:10px}#hotbar{bottom:62px}.slot{width:45px;height:47px}}
+</style>
+</head>
+<body>
 <canvas id="game"></canvas>
-<div id="hud"><span class="pill" id="hp">❤️ 100</span><span class="pill" id="wood">🪵 0</span><span class="pill" id="stone">🪨 0</span><span class="pill" id="crystal">💎 0</span><span class="pill" id="xp">⭐ 0</span><span class="pill" id="iron">⛓️ 0</span><span class="pill" id="coal">⚫ 0</span><span class="pill" id="gold">🟡 0</span><span class="pill" id="berries">🫐 0</span><span class="pill" id="sword">⚔️ بدون سيف</span><span class="pill" id="pick">⛏️ بدون معول</span><span class="pill" id="biome">🌿 الغابة</span></div>
-<div id="controls"><button data-act="gather">اجمع</button><button data-act="attack">هجوم</button><button data-act="build">بناء</button><button data-act="heal">علاج</button><button data-act="craftSword">صناعة سيف</button><button data-act="craftPick">صناعة معول</button><button data-act="craftIronSword">سيف حديدي</button><button data-act="craftIronPick">معول حديدي</button><button data-act="eat">أكل التوت</button><button data-act="placeBlock">وضع بلوك</button><button data-act="save">حفظ</button></div>
-</div><div id="toast"></div>
-<div id="help"><h3>طريقة اللعب</h3><p>تحرك باستخدام WASD أو الأسهم، أو اسحب إصبعك على الشاشة. اقترب من الأشجار والصخور ثم اضغط «اجمع». اقترب من الوحوش واضغط «هجوم». اجمع الموارد لصناعة سيف ومعول، واستخرج الحديد والفحم والذهب والبلورات. السيف يزيد قوة هجومك.</p><p>الخريطة تتولد تلقائيًا وبها غابة وسهول ومنطقة بلورية. الحفظ يعمل على نفس المتصفح.</p><button id="closeHelp">تمام</button></div>
-<script>
-(()=>{
-const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,scale=1;
-function resize(){const r=c.getBoundingClientRect();W=c.width=Math.floor(r.width*devicePixelRatio);H=c.height=Math.floor(r.height*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=r.width;H=r.height;scale=1}
-addEventListener('resize',resize);resize();
-const world={w:34,h:34,tiles:[],objects:[],mobs:[]};
-let p={x:17,y:17,hp:100,xp:0,wood:0,stone:0,crystal:0,iron:0,coal:0,gold:0,berries:0,sword:0,pick:0,dir:0},keys={},last=0,toastTimer;
-const names=['🌿 الغابة','🌾 السهول','🔮 الأراضي البلورية'];
-// 0.7: berries, iron equipment upgrades, and compatible 0.6 saves.
-function rnd(n){return Math.abs(Math.sin(n*127.1+311.7)*43758.5453)%1}
-for(let y=0;y<world.h;y++)for(let x=0;x<world.w;x++){
- let v=rnd(x*41+y*97),biome=(x>23&&y>20)?2:(v>.56?1:0);
- world.tiles.push({x,y,biome});
- if((x!==17||y!==17)&&v>.77){let type=biome===2?(v>.88?'gold':'crystal'):(v>.91?'iron':(v>.85?'coal':(v>.80?'rock':'tree')));world.objects.push({x,y,type,hp:2})}
- if((x!==17||y!==17)&&biome===0&&rnd(x*17+y*23)>.94)world.objects.push({x,y,type:'berry',hp:1});
- if((x!==17||y!==17)&&rnd(x*9+y*31)>.965)world.mobs.push({x,y,hp:35,alive:true,phase:rnd(x+y)*6})
-}
-function say(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',1700)}
-function tile(x,y){return world.tiles.find(t=>t.x===x&&t.y===y)}
-function near(list){return list.filter(o=>Math.abs(o.x-p.x)+Math.abs(o.y-p.y)<=1).sort((a,b)=>(Math.abs(a.x-p.x)+Math.abs(a.y-p.y))-(Math.abs(b.x-p.x)+Math.abs(b.y-p.y)))[0]}
-function updateHud(){['hp','wood','stone','crystal','xp','iron','coal','gold','berries','sword','pick'].forEach(k=>document.getElementById(k).textContent=({hp:'❤️ '+p.hp,wood:'🪵 '+p.wood,stone:'🪨 '+p.stone,crystal:'💎 '+p.crystal,xp:'⭐ '+p.xp,iron:'⛓️ '+p.iron,coal:'⚫ '+p.coal,gold:'🟡 '+p.gold,berries:'🫐 '+(p.berries||0),sword:p.sword>=2?'⚔️ سيف حديدي':p.sword?'⚔️ سيف حجري':'⚔️ بدون سيف',pick:p.pick>=2?'⛏️ معول حديدي':p.pick?'⛏️ معول حجري':'⛏️ بدون معول'})[k]);let t=tile(Math.round(p.x),Math.round(p.y));document.getElementById('biome').textContent=names[t?.biome||0]}
-function act(a){
- if(a==='gather'){let o=near(world.objects);if(!o)return say('اقترب من مورد أولاً');if(o.type==='tree')p.wood+=3;else if(o.type==='rock')p.stone+=p.pick>=2?4:2;else if(o.type==='crystal')p.crystal+=1;else if(o.type==='iron')p.iron+=p.pick>=2?3:2;else if(o.type==='coal')p.coal+=2;else if(o.type==='gold')p.gold+=1;else if(o.type==='berry')p.berries=(p.berries||0)+2;o.hp=0;world.objects=world.objects.filter(q=>q!==o);p.xp+=2;say('جمعت موارد جديدة!')}
- if(a==='attack'){let m=near(world.mobs.filter(m=>m.alive));if(!m)return say('لا يوجد عدو قريب');m.hp-=(p.sword>=2?65:(p.sword?45:20));if(m.hp<=0){m.alive=false;p.xp+=10;say('هزمت وحشًا! +10 خبرة')}else{p.hp=Math.max(0,p.hp-7);say('الوحش رد الهجوم!')}}
- if(a==='build'){if(p.wood<5)return say('تحتاج 5 خشب لبناء حاجز');p.wood-=5;world.objects.push({x:Math.round(p.x)+1,y:Math.round(p.y),type:'wall',hp:99});say('تم بناء حاجز خشبي')}
- if(a==='craftSword'){if(p.wood>=2&&p.stone>=4){p.wood-=2;p.stone-=4;p.sword=1;say('صنعت سيفًا حجريًا!')}else say('تحتاج 2 خشب و4 حجر')}
- if(a==='craftPick'){if(p.wood>=2&&p.stone>=3){p.wood-=2;p.stone-=3;p.pick=Math.max(1,p.pick);say('صنعت معولًا حجريًا!')}else say('تحتاج 2 خشب و3 حجر')}
- if(a==='craftIronSword'){if(p.wood>=2&&p.iron>=3){p.wood-=2;p.iron-=3;p.sword=2;say('صنعت سيفًا حديديًا أقوى!')}else say('تحتاج 2 خشب و3 حديد')}
- if(a==='craftIronPick'){if(p.wood>=2&&p.iron>=4){p.wood-=2;p.iron-=4;p.pick=2;say('طورت معولك إلى الحديد!')}else say('تحتاج 2 خشب و4 حديد')}
- if(a==='eat'){if((p.berries||0)>0&&p.hp<100){p.berries--;p.hp=Math.min(100,p.hp+15);say('أكلت توتًا واستعدت 15 صحة')}else say((p.berries||0)===0?'لا يوجد توت في مخزونك':'صحتك كاملة')}
- if(a==='placeBlock'){if(p.wood>=1){p.wood--;world.objects.push({x:Math.min(33,Math.round(p.x)+1),y:Math.round(p.y),type:'wall',hp:99});say('وضعت بلوك خشب')}else say('تحتاج خشبًا لوضع بلوك')}
- if(a==='heal'){if(p.hp>=100)return say('صحتك كاملة');p.hp=Math.min(100,p.hp+25);say('استعدت بعض الصحة')}
- if(a==='save'){localStorage.setItem('nytherix07',JSON.stringify({p,objects:world.objects,mobs:world.mobs}));say('تم حفظ عالمك على هذا الجهاز')}
- updateHud()
-}
-document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
-document.getElementById('helpBtn').onclick=()=>document.getElementById('help').style.display='block';
-document.getElementById('closeHelp').onclick=()=>document.getElementById('help').style.display='none';
-try{let s=JSON.parse(localStorage.getItem('nytherix07')||localStorage.getItem('nytherix06'));if(s){Object.assign(p,s.p);if(p.berries===undefined)p.berries=0;world.objects=s.objects||world.objects;world.mobs=s.mobs||world.mobs}}catch(e){}
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let pointer=null;c.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)});
-c.addEventListener('pointerup',e=>{if(!pointer)return;let dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.hypot(dx,dy)>18){p.x=Math.max(0,Math.min(33,p.x+Math.sign(dx)*Math.min(3,Math.round(Math.abs(dx)/45))));p.y=Math.max(0,Math.min(33,p.y+Math.sign(dy)*Math.min(3,Math.round(Math.abs(dy)/45))))}pointer=null;updateHud()});
-function draw(){
- ctx.clearRect(0,0,W,H);let cell=Math.min(W/10,H/8),ox=W/2-p.x*cell,oy=H/2-p.y*cell;
- // show a camera-centered square section of the world
- for(let y=Math.max(0,Math.floor(p.y-5));y<Math.min(34,p.y+6);y++)for(let x=Math.max(0,Math.floor(p.x-6));x<Math.min(34,p.x+7);x++){
- let t=tile(x,y),sx=ox+x*cell,sy=oy+y*cell;ctx.fillStyle=['#326b4d','#8a9b55','#514b79'][t.biome];ctx.fillRect(sx,sy,cell-1,cell-1);
- }
- for(let o of world.objects){if(Math.abs(o.x-p.x)>7||Math.abs(o.y-p.y)>6)continue;let sx=ox+o.x*cell,sy=oy+o.y*cell;ctx.font=`${cell*.65}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(({tree:'🌳',rock:'🪨',crystal:'💎',iron:'⛓️',coal:'⚫',gold:'🟡',berry:'🫐',wall:'🧱'})[o.type],sx+cell/2,sy+cell/2)}
- for(let m of world.mobs){if(!m.alive||Math.abs(m.x-p.x)>7||Math.abs(m.y-p.y)>6)continue;ctx.font=`${cell*.62}px sans-serif`;ctx.textAlign='center';ctx.fillText('👾',ox+m.x*cell+cell/2,oy+m.y*cell+cell/2)}
- ctx.font=`${cell*.7}px sans-serif`;ctx.textAlign='center';ctx.fillText('🧑‍🚀',ox+p.x*cell+cell/2,oy+p.y*cell+cell/2); if(p.sword){ctx.font=`${cell*.4}px sans-serif`;ctx.fillText('⚔️',ox+p.x*cell+cell*.82,oy+p.y*cell+cell*.35)}
- // minimap
- let mw=94,mh=94,mx=W-mw-12,my=12;ctx.fillStyle='#101820dd';ctx.fillRect(mx-5,my-5,mw+10,mh+10);
- for(let t of world.tiles){let xx=mx+t.x/world.w*mw,yy=my+t.y/world.h*mh;ctx.fillStyle=['#326b4d','#8a9b55','#8274c2'][t.biome];ctx.fillRect(xx,yy,mw/world.w+0.5,mh/world.h+0.5)}
- ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+p.x/world.w*mw,my+p.y/world.h*mh,3,0,Math.PI*2);ctx.fill();
-}
-function loop(ts){let dt=Math.min(.05,(ts-last)/1000||0);last=ts;let dx=0,dy=0;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;if(dx||dy){let len=Math.hypot(dx,dy);p.x=Math.max(0,Math.min(33,p.x+dx/len*dt*4));p.y=Math.max(0,Math.min(33,p.y+dy/len*dt*4));updateHud()}draw();requestAnimationFrame(loop)}
-updateHud();requestAnimationFrame(loop);
-})();
-</script></body></html>
+<div id="top"><div class="panel"><div id="brand">NYTHERIX CRAFT <span style="color:#fff">3D · 0.8</span></div><div id="stats">❤️ 100　🪵 0　🪨 0　🌱 0</div></div><div class="panel"><button id="save">حفظ العالم</button> <button id="craft">صناعة</button></div></div>
+<div id="hint">على الكمبيوتر: WASD للحركة · الفأرة للنظر · اضغط على بلوك لتكسيره · زر يمين للتركيب</div>
+<div id="cross">+</div><div id="toast"></div>
+<div id="hotbar"></div>
+<div id="actions"><button id="mine">⛏️ كسر</button><button id="place">🧱 تركيب</button><button id="use">✋ تفاعل</button></div>
+<div id="mobile"><button data-move="forward">▲</button><button data-move="back">▼</button><button data-move="left">◀</button><button data-move="right">▶</button><button data-move="sprint">⚡</button></div><button id="jump">قفز ⤴</button>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const canvas=document.querySelector('#game'),renderer=new THREE.WebGLRenderer({canvas,antialias:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c9e8);scene.fog=new THREE.Fog(0x91c9e8,22,58);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);camera.position.set(0,2,5);
+const hemi=new THREE.HemisphereLight(0xcceaff,0x536044,1.25);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1d0,1.5);sun.position.set(-15,25,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const geo=new THREE.BoxGeometry(1,1,1),materials={
+ grass:new THREE.MeshLambertMaterial({color:0x65a84c}),dirt:new THREE.MeshLambertMaterial({color:0x80502f}),
+ stone:new THREE.MeshLambertMaterial({color:0x858b91}),wood:new THREE.MeshLambertMaterial({color:0x93602f}),
+ leaves:new THREE.MeshLambertMaterial({color:0x347b3b}),sand:new THREE.MeshLambertMaterial({color:0xc8b56d}),
+ coal:new THREE.MeshLambertMaterial({color:0x41464b}),iron:new THREE.MeshLambertMaterial({color:0xb1a49a})
+};
+const icons={grass:'🟩',dirt:'🟫',stone:'🪨',wood:'🪵',leaves:'🌿',sand:'🟨',coal:'⚫',iron:'⛓️'};
+const blocks=new Map(),meshes=[],inventory={grass:0,dirt:12,stone:8,wood:8,leaves:0,sand:0,coal:0,iron:0};
+const key=(x,y,z)=>x+','+y+','+z;
+function put(x,y,z,type,save=true){const k=key(x,y,z);if(blocks.has(k))return;const m=new THREE.Mesh(geo,materials[type]||materials.dirt);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={x,y,z,type};scene.add(m);blocks.set(k,m);meshes.push(m);if(save)dirty=true}
+function remove(m){if(!m)return;const {x,y,z,type}=m.userData;scene.remove(m);blocks.delete(key(x,y,z));const i=meshes.indexOf(m);if(i>=0)meshes.splice(i,1);inventory[type]=(inventory[type]||0)+1;dirty=true;updateUI()}
+let seed=734;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+for(let x=-18;x<=18;x++)for(let z=-18;z<=18;z++){let h=Math.floor(1+Math.sin(x*.28)*.7+Math.cos(z*.24)*.6);for(let y=0;y<h;y++)put(x,y,z,y===h-1?'grass':'dirt',false);if(rand()>.965&&Math.abs(x)+Math.abs(z)>5){for(let y=h;y<h+3;y++)put(x,y,z,'wood',false);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(let dy=2;dy<=4;dy++)if(Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)<4)put(x+dx,h+dy,z+dz,'leaves',false)}if(rand()>.985&&h>1)put(x,1,z,rand()>.5?'coal':'iron',false)}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0x477d43}));floor.rotation.x=-Math.PI/2;floor.position.y=-.52;floor.receiveShadow=true;scene.add(floor);
+const player={x:0,y:2.5,z:5,vy:0,yaw:0,pitch:0,onGround:false};camera.position.set(player.x,player.y,player.z);
+const ray=new THREE.Raycaster();let selected='dirt',locked=false,dirty=false,day=0;const held={};const mobile={};
+function updateUI(){document.querySelector('#stats').textContent='❤️ 100　🪵 '+inventory.wood+'　🪨 '+inventory.stone+'　⛓️ '+inventory.iron+'　⚫ '+inventory.coal;document.querySelector('#hotbar').innerHTML=['grass','dirt','stone','wood','leaves','sand','coal','iron'].map((t,i)=>'<button class="slot '+(t===selected?'active':'')+'" data-type="'+t+'">'+icons[t]+'<small>'+(inventory[t]||0)+' · '+(i+1)+'</small></button>').join('');document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{selected=b.dataset.type;updateUI()})}
+function say(s){const t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>t.style.display='none',1700)}
+function target(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(meshes,false)[0]}
+function mine(){const hit=target();if(hit&&hit.distance<6){remove(hit.object);say('جمعت '+icons[hit.object.userData.type])}else say('اقترب من البلوك')}
+function place(){const hit=target();if(!hit||hit.distance>6)return say('وجّه المؤشر إلى بلوك');if((inventory[selected]||0)<1)return say('مفيش كمية كافية من البلوك');const n=hit.face.normal,p=hit.object.position.clone().add(n);if(Math.abs(p.x-player.x)<.8&&Math.abs(p.z-player.z)<.8&&Math.abs(p.y-player.y)<1.5)return say('مينفعش تحط بلوك مكانك');put(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected);inventory[selected]--;dirty=true;updateUI()}
+document.querySelector('#mine').onclick=mine;document.querySelector('#place').onclick=place;
+document.querySelector('#use').onclick=()=>say('نظام التفاعل قيد التطوير');
+document.querySelector('#craft').onclick=()=>{if(inventory.wood>=1){inventory.wood--;inventory.dirt+=4;selected='dirt';updateUI();say('صنعت 4 بلوكات تراب تجريبية')}else say('اجمع خشب أولاً')};
+document.querySelector('#save').onclick=()=>{const data=[...blocks.values()].map(m=>m.userData);localStorage.setItem('nytherix3d-world',JSON.stringify({data,inventory,player}));dirty=false;say('اتحفظ العالم على الجهاز')};
+const saved=localStorage.getItem('nytherix3d-world');if(saved){try{const d=JSON.parse(saved);for(const m of [...meshes]){scene.remove(m);blocks.delete(key(m.userData.x,m.userData.y,m.userData.z))}meshes.length=0;for(const b of d.data||[])put(b.x,b.y,b.z,b.type,false);Object.assign(inventory,d.inventory||{});if(d.player)Object.assign(player,d.player);camera.position.set(player.x,player.y,player.z);say('تم تحميل عالمك المحفوظ')}catch(e){say('تعذر تحميل الحفظ القديم')}}
+updateUI();
+canvas.addEventListener('click',()=>{if(innerWidth>700&&!locked)canvas.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===canvas);
+document.addEventListener('mousemove',e=>{if(!locked)return;player.yaw-=e.movementX*.002;player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch-e.movementY*.002))});
+document.addEventListener('contextmenu',e=>{e.preventDefault();place()});
+document.addEventListener('mousedown',e=>{if(locked&&e.button===0)mine()});
+document.addEventListener('keydown',e=>{held[e.key.toLowerCase()]=true;if('12345678'.includes(e.key)){selected=['grass','dirt','stone','wood','leaves','sand','coal','iron'][Number(e.key)-1];updateUI()}if(e.code==='Space'&&player.onGround){player.vy=7;player.onGround=false}});
+document.addEventListener('keyup',e=>held[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>mobile[k]=false))});
+document.querySelector('#jump').addEventListener('pointerdown',()=>{if(player.onGround){player.vy=7;player.onGround=false}});
+let touchLook=null;canvas.addEventListener('pointerdown',e=>{if(innerWidth<=700){touchLook={x:e.clientX,y:e.clientY}}});canvas.addEventListener('pointermove',e=>{if(innerWidth<=700&&touchLook){player.yaw-=(e.clientX-touchLook.x)*.006;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(e.clientY-touchLook.y)*.006));touchLook={x:e.clientX,y:e.clientY}}});canvas.addEventListener('pointerup',()=>touchLook=null);
+function animate(){requestAnimationFrame(animate);const dt=Math.min(.04,clock.getDelta());day+=dt*.025;const daylight=.65+Math.sin(day)*.3;sun.intensity=daylight*1.5;hemi.intensity=.8+daylight*.5;
+let forward=(held.w||held.arrowup||mobile.forward?1:0)-(held.s||held.arrowdown||mobile.back?1:0),side=(held.d||held.arrowright||mobile.right?1:0)-(held.a||held.arrowleft||mobile.left?1:0);const speed=(held.shift||mobile.sprint?7:4.5)*dt;
+const dir=new THREE.Vector3(Math.sin(player.yaw),0,Math.cos(player.yaw));const right=new THREE.Vector3(dir.z,0,-dir.x);player.x+=(-dir.x*forward+right.x*side)*speed;player.z+=(-dir.z*forward+right.z*side)*speed;
+player.vy-=18*dt;player.y+=player.vy*dt;if(player.y<2.2){player.y=2.2;player.vy=0;player.onGround=true}else player.onGround=false;
+camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;renderer.render(scene,camera)}
+const clock=new THREE.Clock();animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
