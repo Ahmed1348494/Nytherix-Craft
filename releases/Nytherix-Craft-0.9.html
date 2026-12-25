@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Nytherix Craft 3D</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101820;color:#f2f7f7;font-family:system-ui,Arial;overflow:hidden}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.panel{background:#101820d9;border:1px solid #ffffff28;border-radius:12px;padding:8px 11px;backdrop-filter:blur(5px);pointer-events:auto}
+#brand{font-weight:900;color:#8fe3ce;font-size:16px}#stats{font-size:12px;line-height:1.7}
+button{border:1px solid #ffffff35;border-radius:10px;background:#263d48;color:#fff;padding:9px 12px;font-weight:700}
+#actions{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center}
+#hotbar{position:fixed;bottom:66px;left:50%;transform:translateX(-50%);display:flex;gap:5px;max-width:96vw}
+.slot{width:53px;height:53px;padding:4px;background:#172630dd;border:2px solid #ffffff45;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:21px}
+.slot small{font-size:10px}.slot.active{border-color:#ffe16a;background:#354b4b}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:white;text-shadow:0 1px 4px #000;pointer-events:none}
+#hint{position:fixed;top:90px;left:50%;transform:translateX(-50%);max-width:90vw;text-align:center;font-size:12px;background:#101820b9;padding:7px 10px;border-radius:9px}
+#toast{position:fixed;top:145px;left:50%;transform:translateX(-50%);background:#18332f;padding:8px 13px;border-radius:10px;display:none}
+#mobile{position:fixed;bottom:130px;left:12px;display:none;gap:5px;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,42px)}
+#mobile button{padding:0;font-size:18px;background:#172630bb}
+#jump{position:fixed;bottom:145px;right:14px;display:none}
+@media(max-width:700px){#mobile,#jump{display:grid}#hint{top:80px}#stats{max-width:48vw}#actions{bottom:10px}#hotbar{bottom:62px}.slot{width:45px;height:47px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="top"><div class="panel"><div id="brand">NYTHERIX CRAFT <span style="color:#fff">3D · 0.9</span></div><div id="stats">❤️ 100　🪵 0　🪨 0　🌱 0</div></div><div class="panel"><button id="save">حفظ العالم</button> <button id="craft">صناعة</button></div></div>
+<div id="hint">على الكمبيوتر: WASD للحركة · الفأرة للنظر · اضغط على بلوك لتكسيره · زر يمين للتركيب</div>
+<div id="cross">+</div><div id="toast"></div>
+<div id="hotbar"></div>
+<div id="actions"><button id="mine">⛏️ كسر</button><button id="place">🧱 تركيب</button><button id="use">⚔️ هجوم</button></div>
+<div id="mobile"><button data-move="forward">▲</button><button data-move="back">▼</button><button data-move="left">◀</button><button data-move="right">▶</button><button data-move="sprint">⚡</button></div><button id="jump">قفز ⤴</button>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const canvas=document.querySelector('#game'),renderer=new THREE.WebGLRenderer({canvas,antialias:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c9e8);scene.fog=new THREE.Fog(0x91c9e8,22,58);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);camera.position.set(0,2,5);
+const hemi=new THREE.HemisphereLight(0xcceaff,0x536044,1.25);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1d0,1.5);sun.position.set(-15,25,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const geo=new THREE.BoxGeometry(1,1,1),materials={
+ grass:new THREE.MeshLambertMaterial({color:0x65a84c}),dirt:new THREE.MeshLambertMaterial({color:0x80502f}),
+ stone:new THREE.MeshLambertMaterial({color:0x858b91}),wood:new THREE.MeshLambertMaterial({color:0x93602f}),
+ leaves:new THREE.MeshLambertMaterial({color:0x347b3b}),sand:new THREE.MeshLambertMaterial({color:0xc8b56d}),
+ coal:new THREE.MeshLambertMaterial({color:0x41464b}),iron:new THREE.MeshLambertMaterial({color:0xb1a49a})
+};
+const icons={grass:'🟩',dirt:'🟫',stone:'🪨',wood:'🪵',leaves:'🌿',sand:'🟨',coal:'⚫',iron:'⛓️'};
+const blocks=new Map(),meshes=[],inventory={grass:0,dirt:12,stone:8,wood:8,leaves:0,sand:0,coal:0,iron:0,sword:0,pickaxe:0};
+const key=(x,y,z)=>x+','+y+','+z;
+function put(x,y,z,type,save=true){const k=key(x,y,z);if(blocks.has(k))return;const m=new THREE.Mesh(geo,materials[type]||materials.dirt);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={x,y,z,type};scene.add(m);blocks.set(k,m);meshes.push(m);if(save)dirty=true}
+function remove(m){if(!m)return;const {x,y,z,type}=m.userData;scene.remove(m);blocks.delete(key(x,y,z));const i=meshes.indexOf(m);if(i>=0)meshes.splice(i,1);inventory[type]=(inventory[type]||0)+1;dirty=true;updateUI()}
+let seed=734;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+for(let x=-18;x<=18;x++)for(let z=-18;z<=18;z++){let h=Math.floor(1+Math.sin(x*.28)*.7+Math.cos(z*.24)*.6);for(let y=0;y<h;y++)put(x,y,z,y===h-1?'grass':'dirt',false);if(rand()>.965&&Math.abs(x)+Math.abs(z)>5){for(let y=h;y<h+3;y++)put(x,y,z,'wood',false);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(let dy=2;dy<=4;dy++)if(Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)<4)put(x+dx,h+dy,z+dz,'leaves',false)}if(rand()>.985&&h>1)put(x,1,z,rand()>.5?'coal':'iron',false)}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0x477d43}));floor.rotation.x=-Math.PI/2;floor.position.y=-.52;floor.receiveShadow=true;scene.add(floor);
+const player={x:0,y:2.5,z:5,vy:0,yaw:0,pitch:0,onGround:false,hp:100};camera.position.set(player.x,player.y,player.z);
+const ray=new THREE.Raycaster();let selected='dirt',locked=false,dirty=false,day=0;const held={};const mobile={};
+function updateUI(){document.querySelector('#stats').textContent='❤️ '+player.hp+'　🪵 '+inventory.wood+'　🪨 '+inventory.stone+'　⛓️ '+inventory.iron+'　⚫ '+inventory.coal+'　⚔️ '+(inventory.sword?'مسلح':'بدون');document.querySelector('#hotbar').innerHTML=['grass','dirt','stone','wood','leaves','sand','coal','iron'].map((t,i)=>'<button class="slot '+(t===selected?'active':'')+'" data-type="'+t+'">'+icons[t]+'<small>'+(inventory[t]||0)+' · '+(i+1)+'</small></button>').join('');document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{selected=b.dataset.type;updateUI()})}
+function say(s){const t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>t.style.display='none',1700)}
+function target(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(meshes,false)[0]}
+function mine(){const hit=target();if(hit&&hit.distance<6){remove(hit.object);say('جمعت '+icons[hit.object.userData.type])}else say('اقترب من البلوك')}
+function place(){const hit=target();if(!hit||hit.distance>6)return say('وجّه المؤشر إلى بلوك');if((inventory[selected]||0)<1)return say('مفيش كمية كافية من البلوك');const n=hit.face.normal,p=hit.object.position.clone().add(n);if(Math.abs(p.x-player.x)<.8&&Math.abs(p.z-player.z)<.8&&Math.abs(p.y-player.y)<1.5)return say('مينفعش تحط بلوك مكانك');put(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected);inventory[selected]--;dirty=true;updateUI()}
+document.querySelector('#mine').onclick=mine;document.querySelector('#place').onclick=place;
+const mobMat=new THREE.MeshLambertMaterial({color:0x7c35a8});
+const mobs=[];
+function spawnMob(x,z){const mesh=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),mobMat);mesh.position.set(x,1.1,z);mesh.castShadow=true;scene.add(mesh);mobs.push({mesh,hp:40,hitCooldown:0})}
+spawnMob(7,3);spawnMob(-8,-5);spawnMob(11,-10);
+function attack(){let m=null,best=3.2;for(const q of mobs){const d=q.mesh.position.distanceTo(new THREE.Vector3(player.x,1.1,player.z));if(d<best){best=d;m=q}}if(!m)return say('مفيش وحش قريب');m.hp-=inventory.sword?35:15;if(m.hp<=0){scene.remove(m.mesh);mobs.splice(mobs.indexOf(m),1);inventory.coal+=1;say('هزمت الوحش! حصلت على فحم')}else say('ضربت الوحش!');updateUI()}
+document.querySelector('#use').onclick=attack;
+document.querySelector('#craft').onclick=()=>{if(!inventory.sword&&inventory.wood>=2&&inventory.stone>=3){inventory.wood-=2;inventory.stone-=3;inventory.sword=1;say('صنعت سيفًا حجريًا!')}else if(!inventory.pickaxe&&inventory.wood>=2&&inventory.stone>=2){inventory.wood-=2;inventory.stone-=2;inventory.pickaxe=1;say('صنعت معولًا حجريًا!')}else say('الوصفات: سيف = 2 خشب + 3 حجر | معول = 2 خشب + 2 حجر');updateUI()};
+document.querySelector('#save').onclick=()=>{const data=[...blocks.values()].map(m=>m.userData);localStorage.setItem('nytherix3d-world',JSON.stringify({data,inventory,player,mobs:mobs.map(m=>({x:m.mesh.position.x,z:m.mesh.position.z,hp:m.hp}))}));dirty=false;say('اتحفظ العالم على الجهاز')};
+const saved=localStorage.getItem('nytherix3d-world');if(saved){try{const d=JSON.parse(saved);for(const m of [...meshes]){scene.remove(m);blocks.delete(key(m.userData.x,m.userData.y,m.userData.z))}meshes.length=0;for(const b of d.data||[])put(b.x,b.y,b.z,b.type,false);Object.assign(inventory,d.inventory||{});if(d.player)Object.assign(player,d.player);if(d.mobs){for(const m of [...mobs])scene.remove(m.mesh);mobs.length=0;for(const m of d.mobs)spawnMob(m.x,m.z)}camera.position.set(player.x,player.y,player.z);say('تم تحميل عالمك المحفوظ')}catch(e){say('تعذر تحميل الحفظ القديم')}}
+updateUI();
+canvas.addEventListener('click',()=>{if(innerWidth>700&&!locked)canvas.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===canvas);
+document.addEventListener('mousemove',e=>{if(!locked)return;player.yaw-=e.movementX*.002;player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch-e.movementY*.002))});
+document.addEventListener('contextmenu',e=>{e.preventDefault();place()});
+document.addEventListener('mousedown',e=>{if(locked&&e.button===0)mine()});
+document.addEventListener('keydown',e=>{held[e.key.toLowerCase()]=true;if('12345678'.includes(e.key)){selected=['grass','dirt','stone','wood','leaves','sand','coal','iron'][Number(e.key)-1];updateUI()}if(e.code==='Space'&&player.onGround){player.vy=7;player.onGround=false}});
+document.addEventListener('keyup',e=>held[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>mobile[k]=false))});
+document.querySelector('#jump').addEventListener('pointerdown',()=>{if(player.onGround){player.vy=7;player.onGround=false}});
+let touchLook=null;canvas.addEventListener('pointerdown',e=>{if(innerWidth<=700){touchLook={x:e.clientX,y:e.clientY}}});canvas.addEventListener('pointermove',e=>{if(innerWidth<=700&&touchLook){player.yaw-=(e.clientX-touchLook.x)*.006;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(e.clientY-touchLook.y)*.006));touchLook={x:e.clientX,y:e.clientY}}});canvas.addEventListener('pointerup',()=>touchLook=null);
+function animate(){requestAnimationFrame(animate);const dt=Math.min(.04,clock.getDelta());day+=dt*.025;const daylight=.65+Math.sin(day)*.3;sun.intensity=daylight*1.5;hemi.intensity=.8+daylight*.5;
+let forward=(held.w||held.arrowup||mobile.forward?1:0)-(held.s||held.arrowdown||mobile.back?1:0),side=(held.d||held.arrowright||mobile.right?1:0)-(held.a||held.arrowleft||mobile.left?1:0);const speed=(held.shift||mobile.sprint?7:4.5)*dt;
+const dir=new THREE.Vector3(Math.sin(player.yaw),0,Math.cos(player.yaw));const right=new THREE.Vector3(dir.z,0,-dir.x);player.x+=(-dir.x*forward+right.x*side)*speed;player.z+=(-dir.z*forward+right.z*side)*speed;
+player.vy-=18*dt;player.y+=player.vy*dt;if(player.y<2.2){player.y=2.2;player.vy=0;player.onGround=true}else player.onGround=false;
+camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+for(const m of mobs){const dx=player.x-m.mesh.position.x,dz=player.z-m.mesh.position.z,dist=Math.hypot(dx,dz);if(dist>1.35&&dist<16){m.mesh.position.x+=dx/dist*dt*.75;m.mesh.position.z+=dz/dist*dt*.75}m.hitCooldown-=dt;if(dist<1.45&&m.hitCooldown<=0){player.hp=Math.max(0,player.hp-5);m.hitCooldown=1.25;updateUI();if(player.hp===0)say('انتهت صحتك! ابتعد عن الوحوش')}}renderer.render(scene,camera)}
+const clock=new THREE.Clock();animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
