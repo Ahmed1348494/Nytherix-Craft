@@ -63,7 +63,7 @@ function mine(){const hit=target();if(hit&&hit.distance<6){remove(hit.object);sa
 function place(){const hit=target();if(!hit||hit.distance>6)return say('وجّه المؤشر إلى بلوك');if((inventory[selected]||0)<1)return say('مفيش كمية كافية من البلوك');const n=hit.face.normal,p=hit.object.position.clone().add(n);if(Math.abs(p.x-player.x)<.8&&Math.abs(p.z-player.z)<.8&&Math.abs(p.y-player.y)<1.5)return say('مينفعش تحط بلوك مكانك');put(Math.round(p.x),Math.round(p.y),Math.round(p.z),selected);inventory[selected]--;dirty=true;updateUI()}
 document.querySelector('#mine').onclick=mine;document.querySelector('#place').onclick=place;
 document.querySelector('#use').onclick=()=>say('نظام التفاعل قيد التطوير');
-document.querySelector('#craft').onclick=()=>{if(inventory.wood>=1){inventory.wood--;inventory.dirt+=4;selected='dirt';updateUI();say('صنعت 4 بلوكات تراب تجريبية')}else say('اجمع خشب أولاً')};
+document.querySelector('#craft').onclick=()=>say('نظام التصنيع الكامل قيد التطوير للتحديث القادم');
 document.querySelector('#save').onclick=()=>{const data=[...blocks.values()].map(m=>m.userData);localStorage.setItem('nytherix3d-world',JSON.stringify({data,inventory,player}));dirty=false;say('اتحفظ العالم على الجهاز')};
 const saved=localStorage.getItem('nytherix3d-world');if(saved){try{const d=JSON.parse(saved);for(const m of [...meshes]){scene.remove(m);blocks.delete(key(m.userData.x,m.userData.y,m.userData.z))}meshes.length=0;for(const b of d.data||[])put(b.x,b.y,b.z,b.type,false);Object.assign(inventory,d.inventory||{});if(d.player)Object.assign(player,d.player);camera.position.set(player.x,player.y,player.z);say('تم تحميل عالمك المحفوظ')}catch(e){say('تعذر تحميل الحفظ القديم')}}
 updateUI();
