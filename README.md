@@ -1,24 +1,24 @@
 # Nytherix Craft
 
-## Foundation build — 3D voxel prototype
+**Version 0.7** — continuation of the original 0.6 top-down 2D sandbox prototype.
 
-This repository is being rebuilt from a clean foundation. The current branch contains the first playable 3D browser prototype.
+## Run
+Open `index.html` in a modern browser, or enable GitHub Pages from Settings → Pages → Deploy from a branch → `main` → `/(root)`.
 
-### Run
-Open the repository with GitHub Pages (Settings → Pages → Deploy from a branch → `main` → `/(root)`). The project loads Three.js from jsDelivr, so an internet connection is required.
+## Gameplay
+- Explore a generated 34×34 world with forest, plains, and crystal biomes.
+- Move with WASD / arrow keys, or drag on the game area on mobile.
+- Gather wood, stone, crystals, iron, coal, gold, and berries.
+- Fight nearby creatures, build barriers, and heal.
+- Craft stone tools, plus the new iron sword and iron pickaxe.
+- Eat gathered berries to restore health.
+- Save locally in the same browser.
 
-### Current prototype features
-- 3D block world with procedural hills, grass, dirt, stone, and simple trees.
-- First-person camera and keyboard movement.
-- Touch movement controls and swipe-to-look controls for phones.
-- Break blocks by clicking (desktop) or using the Break button (mobile).
-- Place grass, stone, and wood blocks.
-- Local world save in the browser.
+## Version 0.7 additions
+- Iron sword recipe: 2 wood + 3 iron; stronger attack damage.
+- Iron pickaxe recipe: 2 wood + 4 iron; improves stone and iron yields.
+- Berry bushes and berry food healing.
+- Keeps compatibility with the previous `nytherix06` local save key and saves new progress as `nytherix07`.
 
-### Controls
-- Desktop: WASD / arrow keys to move, mouse click to break, E to place, Space to jump.
-- Mobile: directional pad to move, drag the world to look, Break and Build buttons.
-- Select a block from the hotbar before building.
-
-### Important scope note
-This is the beginning of the 3D game, not a finished Minecraft-scale release. It currently has no online accounts, multiplayer, cloud saves, crafting progression, or server backend. Those systems will be developed in later stages.
+## Scope
+This remains the original 2D prototype. It is not yet a full 3D game, and it has no online accounts, multiplayer, or cloud saves.
