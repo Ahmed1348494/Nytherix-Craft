@@ -1,45 +1,34 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Nytherix Craft — 0.7</title>
-<style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101923;color:#eef5f2;font:15px system-ui;overflow:hidden}
-#app{height:100dvh;display:flex;flex-direction:column}.top{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px 12px;background:#182633;border-bottom:1px solid #344957}
-h1{font-size:18px;margin:0;color:#9fe6c0}.stats{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}.pill{background:#263b49;padding:5px 9px;border-radius:20px}
-main{position:relative;flex:1;min-height:0;display:grid;place-items:center;background:radial-gradient(#243a43,#101923)}
-canvas{width:min(100vw,calc(100dvh - 175px));height:min(100vw,calc(100dvh - 175px));max-width:100%;max-height:100%;image-rendering:pixelated;border:2px solid #526c70;border-radius:8px;touch-action:none}
-.panel{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;padding:9px;background:#182633}
-button{border:1px solid #49616b;background:#29414b;color:#fff;border-radius:9px;padding:9px 12px;font-weight:650}button:active{background:#47765e}button:disabled{opacity:.4}
-#hint{font-size:12px;color:#b7c9c6;text-align:center;padding:4px}
-.pad{position:absolute;bottom:14px;left:12px;display:grid;grid-template-columns:42px 42px 42px;gap:4px;opacity:.85}.pad button{padding:8px 0}.pad .empty{visibility:hidden}
-@media(min-width:750px){.pad{display:none}}
-</style></head>
-<body><div id="app">
-<header class="top"><h1>⛏ Nytherix Craft <small>0.7</small></h1><div class="stats"><span class="pill">❤ <b id="hp">100</b></span><span class="pill">🪵 <b id="wood">0</b></span><span class="pill">🪨 <b id="stone">0</b></span><span class="pill">💎 <b id="crystal">0</b></span><span class="pill">⭐ <b id="xp">0</b></span></div></header>
-<main><canvas id="game" width="640" height="640"></canvas><div class="pad"><span class="empty"></span><button data-move="up">▲</button><span class="empty"></span><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div></main>
-<div class="panel"><button id="gather">⛏ جمع / تعدين</button><button id="attack">⚔ هجوم</button><button id="wall">🪵 بناء حاجز (5 خشب)</button><button id="heal">✚ علاج (3 بلورات)</button><button id="save">💾 حفظ</button><button id="reset">↻ عالم جديد</button></div>
-<div id="hint">تحرك بـ WASD أو الأسهم، أو أزرار الهاتف. اجمع الموارد وابتعد عن الوحوش!</div></div>
-<script>
-(()=>{const c=document.getElementById('game'),ctx=c.getContext('2d'),N=20,S=32;
-let map=[],player={x:10,y:10,hp:100},inv={wood:0,stone:0,crystal:0,xp:0},enemies=[],walls=[];
-const $=id=>document.getElementById(id);
-function gen(){map=Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>{let r=Math.random();return r<.10?'tree':r<.17?'rock':r<.20?'crystal':r<.24?'water':'grass'}));map[10][10]='grass';enemies=[];for(let i=0;i<7;i++)enemies.push({x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N),hp:30});walls=[];player={x:10,y:10,hp:100};inv={wood:0,stone:0,crystal:0,xp:0};render();}
-function tile(x,y){return map[y]?.[x]}
-function blocked(x,y){return x<0||y<0||x>=N||y>=N||tile(x,y)==='water'||walls.some(w=>w.x===x&&w.y===y)}
-function move(dx,dy){let x=player.x+dx,y=player.y+dy;if(!blocked(x,y)){player.x=x;player.y=y;enemyTurn();render()}}
-function enemyTurn(){for(const e of enemies){let dx=Math.sign(player.x-e.x),dy=Math.sign(player.y-e.y);if(Math.abs(player.x-e.x)+Math.abs(player.y-e.y)<=1){player.hp=Math.max(0,player.hp-4)}else if(Math.random()<.55){let nx=e.x+(Math.random()<.5?dx:0),ny=e.y+(nx===e.x?dy:0);if(!blocked(nx,ny)&&!(nx===player.x&&ny===player.y)){e.x=nx;e.y=ny}}}}
-function gather(){let t=tile(player.x,player.y);if(t==='tree'){inv.wood+=2;map[player.y][player.x]='grass'}else if(t==='rock'){inv.stone+=2;map[player.y][player.x]='grass'}else if(t==='crystal'){inv.crystal++;map[player.y][player.x]='grass'}else{inv.xp++;}render()}
-function attack(){let e=enemies.find(e=>Math.abs(e.x-player.x)+Math.abs(e.y-player.y)<=1);if(e){e.hp-=20;if(e.hp<=0){enemies=enemies.filter(v=>v!==e);inv.xp+=5}}else inv.xp++;enemyTurn();render()}
-function render(){ctx.clearRect(0,0,640,640);let colors={grass:'#568b58',tree:'#285b3a',rock:'#747e86',crystal:'#38c6d5',water:'#347ca0'};for(let y=0;y<N;y++)for(let x=0;x<N;x++){ctx.fillStyle=colors[tile(x,y)];ctx.fillRect(x*S,y*S,S-1,S-1);if(tile(x,y)==='tree'){ctx.fillStyle='#17452d';ctx.beginPath();ctx.arc(x*S+16,y*S+14,10,0,7);ctx.fill()}if(tile(x,y)==='crystal'){ctx.fillStyle='#b6fbff';ctx.fillRect(x*S+13,y*S+8,6,16)}}for(const w of walls){ctx.fillStyle='#a46c39';ctx.fillRect(w.x*S+3,w.y*S+3,26,26)}for(const e of enemies){ctx.fillStyle='#c44d55';ctx.beginPath();ctx.arc(e.x*S+16,e.y*S+16,11,0,7);ctx.fill();ctx.fillStyle='white';ctx.fillRect(e.x*S+11,e.y*S+12,3,3);ctx.fillRect(e.x*S+19,e.y*S+12,3,3)}ctx.fillStyle='#f3d36a';ctx.beginPath();ctx.arc(player.x*S+16,player.y*S+16,11,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(player.x*S+12,player.y*S+13,3,3);ctx.fillRect(player.x*S+19,player.y*S+13,3,3);
-for(let [id,val] of Object.entries({hp:player.hp,wood:inv.wood,stone:inv.stone,crystal:inv.crystal,xp:inv.xp}))$(id).textContent=val;}
-function save(){localStorage.setItem('nytherix07',JSON.stringify({map,player,inv,enemies,walls}));$('hint').textContent='تم حفظ العالم على هذا الجهاز.'}
-function load(){try{let d=JSON.parse(localStorage.getItem('nytherix07'));if(d){({map,player,inv,enemies,walls}=d);render();$('hint').textContent='تم تحميل عالمك المحفوظ.';return true}}catch(e){}return false}
-document.addEventListener('keydown',e=>{let k=e.key.toLowerCase(),m={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]}[k];if(m){e.preventDefault();move(...m)}});
-document.querySelectorAll('[data-move]').forEach(b=>{let m={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};b.addEventListener('click',()=>move(...m[b.dataset.move]))});
-$('gather').onclick=gather;$('attack').onclick=attack;$('wall').onclick=()=>{if(inv.wood>=5){inv.wood-=5;walls.push({x:player.x,y:player.y});render()}else $('hint').textContent='تحتاج إلى 5 خشب.'};
-$('heal').onclick=()=>{if(inv.crystal>=3&&player.hp<100){inv.crystal-=3;player.hp=Math.min(100,player.hp+30);render()}else $('hint').textContent='تحتاج 3 بلورات، ويجب ألا تكون صحتك كاملة.'};
-$('save').onclick=save;$('reset').onclick=()=>{if(confirm('بدء عالم جديد؟ سيتم استبدال الحفظ الحالي.')){gen();save()}};
-if(!load())gen();
-})();
-</script></body></html>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#101923">
+  <title>Nytherix Craft — بداية البناء</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="loading">Nytherix Craft<br><small>جاري إنشاء العالم...</small></div>
+  <header class="hud">
+    <div class="brand">NYTHERIX <span>CRAFT</span></div>
+    <div class="status"><span>❤ <b id="health">100</b></span><span>🌍 <b>عالم البدايات</b></span></div>
+  </header>
+  <main id="game"></main>
+  <section class="crosshair" aria-hidden="true">+</section>
+  <section class="hotbar" aria-label="اختيار البلوكات">
+    <button class="slot selected" data-block="grass">🌿<small>عشب</small></button>
+    <button class="slot" data-block="stone">🪨<small>حجر</small></button>
+    <button class="slot" data-block="wood">🪵<small>خشب</small></button>
+    <button id="save">حفظ العالم</button>
+  </section>
+  <section class="mobile-controls">
+    <div class="move-pad">
+      <button data-move="forward">▲</button>
+      <div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div>
+    </div>
+    <div class="actions"><button id="jump">قفز</button><button id="break">كسر</button><button id="place">بناء</button></div>
+  </section>
+  <p id="message">WASD للحركة • اسحب الشاشة للنظر • اضغط على بلوك لتكسيره • زر البناء لوضع بلوك</p>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
